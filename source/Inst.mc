@@ -75,6 +75,34 @@ function climbColor(v) {
     return v >= 0.2 ? LIFT : (v <= -1.5 ? SINK : WHITE);
 }
 
+// the short name alone, without the unit (the grid: less text)
+function shortName(id) {
+    var f = $.flight;
+    switch (id) {
+        case :vario: return "VARIO";
+        case :avg: return "AVG";
+        case :thAvg: return "TH AVG";
+        case :thGain: return "GAIN";
+        case :maxClimb: return "BEST";
+        case :alt: return "ALT";
+        case :gpsAlt: return "GPS ALT";
+        case :maxAlt: return "MAX";
+        case :speed: return "SPEED";
+        case :ld: return "L/D";
+        case :track: return f.hasFix ? compass(f.track) : "TRACK";
+        case :wind: return f.windFrom == null ? "WIND" : "WIND " + compass(f.windFrom);
+        case :time: return "FLIGHT";
+        case :clock: return "CLOCK";
+        case :dist: return "FROM TO";
+        case :trackLen: return "FLOWN";
+        case :temp: return "TEMP";
+        case :agl: return "AGL";
+        case :netto: return "NETTO";
+        case :xc: return "XC";
+    }
+    return "";
+}
+
 // [value, small line, colour]
 function inst(id) {
     var f = $.flight;

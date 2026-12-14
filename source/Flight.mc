@@ -26,8 +26,9 @@ class Flight {
     var kVar = 0.0;
     var p00 = 10.0; var p01 = 0.0; var p11 = 10.0;
     var lastBaroMs = 0;
-    // the accelerometer: gravity's direction (slowly averaged), the latest pressure height not yet used
-    var gx = null; var gy = 0.0; var gz = 0.0;
+    // the accelerometer: gravity's strength as this watch measures it (slowly averaged), the latest pressure
+    // height not yet used
+    var g0 = null;
     var accelMs = 0;            // when accelerometer data last came
     var newZ = null;
     var vario = 0.0;            // m/s
@@ -125,19 +126,21 @@ class Flight {
         accelMs = System.getTimer();
         var dt = 1.0 / x.size();
         for (var i = 0; i < x.size(); i++) {
-            // gravity: where the acceleration points on average (about 2 s), so the watch may be held any way
-            if (gx == null) { gx = x[i].toFloat(); gy = y[i].toFloat(); gz = zz[i].toFloat(); }
-            gx += (x[i] - gx) * 0.02; gy += (y[i] - gy) * 0.02; gz += (zz[i] - gz) * 0.02;
-            var g = Math.sqrt(gx * gx + gy * gy + gz * gz);
-            if (g < 500) { continue; }
-            var up = (x[i] * gx + y[i] * gy + zz[i] * gz) / g - g;     // thousandths of g, upwards
-            predict(clamp(up * 0.00980665, -15.0, 15.0), dt);
+            // the strength of the acceleration, whichever way the watch is turned: more than gravity when
+            // pushed up, less when dropping. Turning the wrist doesn't change it (its direction would).
+            var a = Math.sqrt((x[i] * x[i] + y[i] * y[i] + zz[i] * zz[i]).toFloat());
+            if (g0 == null) { g0 = a; }
+            g0 += (a - g0) * 0.002;                  // gravity as this watch measures it (about 20 s)
+            var up = (a - g0) * 0.00980665;          // m/s², upwards
+            predict(clamp(up, -4.0, 4.0) * 0.8, dt);
         }
         if (newZ != null && kAlt != null) { update(newZ); newZ = null; settled(); }
     }
 
     function settled() {
-        vario = kVar;
+        // shown and played: a little smoothed (half the new value), small wobbles under 0.05 m/s left out
+        var v = vario * 0.5 + kVar * 0.5;
+        vario = abs(v) < 0.05 ? 0.0 : v;
         varioHist.add(vario);
         if (varioHist.size() > 30) { varioHist = varioHist.slice(1, null); }
         if (phase == FLYING) {
@@ -151,7 +154,7 @@ class Flight {
         if (kAlt == null) { return; }
         kAlt = kAlt + kVar * dt + u * dt * dt / 2.0;
         kVar = kVar + u * dt;
-        var q = 3.0;     // (m/s²)² the accelerometer's noise on the wrist (arm movements)
+        var q = 4.0;     // (m/s²)² the accelerometer's noise on the wrist (arm movements)
         var dt2 = dt * dt;
         p00 = p00 + dt * (2.0 * p01 + dt * p11) + q * dt2 * dt2 / 4.0;
         p01 = p01 + dt * p11 + q * dt2 * dt / 2.0;
@@ -355,10 +358,11 @@ class Flight {
 
     // ---- what the pages show
 
-    // the climb the beeps play now (null: quiet)
+    // the climb the beeps play now (null: quiet). On the ground too, as a vario does: lift the watch and it beeps
+    // ("Sound on the ground" off: only in flight).
     function soundVario() {
         if (testUntil != 0) { return testVario(); }
-        return phase == FLYING ? vario : null;
+        return (phase == FLYING || setting("groundSound", true)) ? vario : null;
     }
 
     function shownVario() {

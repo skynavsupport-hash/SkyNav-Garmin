@@ -8,6 +8,7 @@
 
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 class PagesDelegate extends WatchUi.BehaviorDelegate {
@@ -25,7 +26,7 @@ class PagesDelegate extends WatchUi.BehaviorDelegate {
         }
         if (k == WatchUi.KEY_ESC) {
             if ($.flight.session != null) { flightMenu(); }
-            else { WatchUi.popView(WatchUi.SLIDE_RIGHT); }   // leave SkyNav
+            else { System.exit(); }   // leave SkyNav
             return true;
         }
         return false;
@@ -82,6 +83,7 @@ function settingsMenu() {
     var m = new WatchUi.Menu2({:title => "SkyNav"});
     m.addItem(new WatchUi.MenuItem("Pages", "" + $.pages.size() + " pages · change them", :pages, null));
     m.addItem(new WatchUi.ToggleMenuItem("Vario sound", null, :sound, f.setting("sound", true), null));
+    m.addItem(new WatchUi.ToggleMenuItem("Sound on the ground", "off: only in flight", :groundSound, f.setting("groundSound", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Buzz in lift", null, :vibrate, f.setting("vibrate", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Quick vario", "uses the motion sensor", :motion, f.setting("motion", true), null));
     m.addItem(new WatchUi.MenuItem("Test sound", "climb, sink, quiet", :test, null));
@@ -95,9 +97,9 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item) {
         var id = item.getId();
-        if (id == :sound || id == :vibrate || id == :motion) {
-            Application.Storage.setValue(id == :sound ? "sound" : (id == :vibrate ? "vibrate" : "motion"),
-                (item as WatchUi.ToggleMenuItem).isEnabled());
+        if (id == :sound || id == :vibrate || id == :motion || id == :groundSound) {
+            var key = id == :sound ? "sound" : (id == :vibrate ? "vibrate" : (id == :motion ? "motion" : "groundSound"));
+            Application.Storage.setValue(key, (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :pages) {
             pagesMenu();
         } else if (id == :test) {

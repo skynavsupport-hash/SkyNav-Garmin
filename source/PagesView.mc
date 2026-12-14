@@ -113,13 +113,15 @@ class PagesView extends WatchUi.View {
     }
 
     // one or two numbers side by side between y0 and y1, a line between them
-    function row(dc, ids, y0, y1, width) {
+    function row(dc, ids, y0, y1, width) { rowOf(dc, ids, y0, y1, width, false); }
+
+    function rowOf(dc, ids, y0, y1, width, short) {
         var d = dc.getWidth();
         var cw = width / ids.size();
         var x0 = d / 2 - width / 2;
         for (var i = 0; i < ids.size(); i++) {
             var cx = x0 + cw * (i + 0.5);
-            cell(dc, ids[i], cx, y0, y1, cw - 10);
+            cell(dc, ids[i], cx, y0, y1, cw - 10, short);
             if (i > 0) {
                 dc.setColor(LINE, Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(2);
@@ -130,8 +132,9 @@ class PagesView extends WatchUi.View {
     }
 
     // a number in its colour, its name / unit small under it
-    function cell(dc, id, cx, y0, y1, w) {
+    function cell(dc, id, cx, y0, y1, w, short) {
         var m = inst(id);
+        if (short) { m[1] = shortName(id); }
         var subH = dc.getFontHeight(Graphics.FONT_XTINY);
         var font = fitFont(dc, m[0], w, (y1 - y0) - subH * 0.6);
         var cy = (y0 + y1) / 2 - subH * 0.35;
@@ -206,7 +209,7 @@ class PagesView extends WatchUi.View {
             var mid = (y0 + rh / 2) - d / 2;
             var chord = 2 * Math.sqrt(d * d / 4 - mid * mid) * 0.86;
             var part = ids.slice(r * 2, r * 2 + 2 > ids.size() ? ids.size() : r * 2 + 2);
-            row(dc, part, y0, y0 + rh, chord);
+            rowOf(dc, part, y0, y0 + rh, chord, true);   // names only, no units
             if (r > 0) { divider(dc, y0, chord); }
         }
     }
