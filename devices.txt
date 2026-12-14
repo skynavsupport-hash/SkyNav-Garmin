@@ -1,0 +1,26 @@
+# Watches SkyNav is built for (Connect IQ device names), one file each on the garmin-latest release.
+fr265
+fr265s
+fr255
+fr255s
+fr255m
+fr255sm
+fr955
+fr965
+fenix7
+fenix7s
+fenix7x
+fenix7pro
+fenix7spro
+fenix7xpro
+fenix7pronowifi
+fenix7xpronowifi
+epix2pro42mm
+epix2pro47mm
+epix2pro51mm
+fenix843mm
+fenix847mm
+fenix8solar47mm
+fenix8solar51mm
+fenix8pro47mm
+fenix8pro51mm

@@ -37,17 +37,23 @@ jobs:
           docker run --rm -v "$PWD":/app -w /app --entrypoint bash ghcr.io/matco/connectiq-tester:latest -c '
             set -e
             MC=$(command -v monkeyc || find / -name monkeyc -type f -perm -u+x 2>/dev/null | head -1)
-            echo "monkeyc: $MC"
-            for d in fr265 fr265s; do
-              "$MC" -f monkey.jungle -d $d -o bin/SkyNav-$d.prg -y developer_key.der -l 0 -w
-            done'
+            DEV=$(find / -type d -path "*ConnectIQ/Devices" 2>/dev/null | head -1)
+            echo "monkeyc: $MC  devices: $DEV"
+            echo "Forerunner / fenix / epix device files here:"; ls "$DEV" | grep -E "^(fr2|fr9|fenix|epix)" | tr "\n" " "; echo
+            built=""; missing=""
+            for d in $(grep -v "^#" devices.txt); do
+              if [ -d "$DEV/$d" ]; then
+                "$MC" -f monkey.jungle -d $d -o bin/SkyNav-$d.prg -y developer_key.der -l 0 -w
+                built="$built $d"
+              else missing="$missing $d"; fi
+            done
+            echo "BUILT:$built"; echo "NO DEVICE FILE:$missing"'
           ls -la bin
-
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           N="SkyNav for Garmin $(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M') ($(git rev-parse --short HEAD))"
-          gh release view garmin-latest >/dev/null 2>&1 || gh release create garmin-latest --title "$N" --notes "The latest build. Copy SkyNav-fr265.prg (or -fr265s) to GARMIN/APPS on the watch." --latest
+          gh release view garmin-latest >/dev/null 2>&1 || gh release create garmin-latest --title "$N" --notes "The latest build. Copy the file for your watch (SkyNav-fr265.prg, SkyNav-fenix7pro.prg ...) to GARMIN/APPS on the watch." --latest
           gh release edit garmin-latest --title "$N"
-          gh release upload garmin-latest bin/SkyNav-fr265.prg bin/SkyNav-fr265s.prg --clobber
+          gh release upload garmin-latest bin/*.prg --clobber
