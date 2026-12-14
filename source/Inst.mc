@@ -72,7 +72,7 @@ function compass(d) {
 }
 
 function climbColor(v) {
-    return v >= 0.2 ? LIFT : (v <= -1.5 ? SINK : WHITE);
+    return v >= 0.1 ? LIFT : (v <= -1.5 ? SINK : WHITE);
 }
 
 // the short name alone, without the unit (the grid: less text)

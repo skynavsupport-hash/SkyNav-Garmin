@@ -118,7 +118,7 @@ class PagesView extends WatchUi.View {
         row(dc, five ? [ids[3], ids[4]] : [ids[2]], y2, bottom, d * 0.74);
 
         // the large number, with the arrow
-        var arrow = climb && abs(v) >= 0.2;
+        var arrow = climb && (v >= 0.1 || v <= -0.2);
         var text = m[0];
         if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
         var cy = (y1 + y2) / 2;
@@ -186,7 +186,7 @@ class PagesView extends WatchUi.View {
         var climb = (mid == :vario || mid == :avg || mid == :thAvg || mid == :netto);
         var v = climbValue(mid);
         if (climb) { tint(dc, v); }
-        var arrow = climb && abs(v) >= 0.2;
+        var arrow = climb && (v >= 0.1 || v <= -0.2);
         var text = m[0];
         if (arrow && text.substring(0, 1).equals("-")) { text = text.substring(1, text.length()); }
         var y0 = d * 0.13; var y1 = d * 0.50;
@@ -275,15 +275,16 @@ class PagesView extends WatchUi.View {
 
     // ---- drawing helpers
 
-    // green (lift) or red (strong sink) from the top, fading to black
+    // green from the first lift the beeps play (0.1 m/s), stronger and reaching lower down the screen as the
+    // climb grows (full at 4 m/s); red in strong sink (from -1.5 m/s: normal gliding stays black)
     function tint(dc, v) {
-        var s = 0.0;
-        if (v >= 0.2) { s = 0.18 + 0.09 * v; if (s > 0.55) { s = 0.55; } }
-        else if (v <= -1.5) { s = 0.12 + 0.06 * -v; if (s > 0.45) { s = 0.45; } }
+        var s = 0.0; var reach = 0.6;
+        if (v >= 0.1) { s = clamp(0.10 + 0.13 * v, 0.10, 0.62); reach = clamp(0.45 + 0.12 * v, 0.45, 0.95); }
+        else if (v <= -1.5) { s = clamp(0.12 + 0.06 * -v, 0.12, 0.45); reach = 0.7; }
         if (s <= 0) { return; }
         var c = v > 0 ? LIFT : SINK;
         var h = dc.getHeight(); var w = dc.getWidth();
-        var bands = 24; var end = h * 0.72;
+        var bands = 24; var end = h * reach;
         for (var i = 0; i < bands; i++) {
             var a = s * (1.0 - i.toFloat() / bands);
             dc.setColor(scale(c, a), Graphics.COLOR_TRANSPARENT);
