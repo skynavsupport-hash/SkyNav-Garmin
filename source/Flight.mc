@@ -1,4 +1,5 @@
-// The flight computer: vario from the barometer, height, speed, track, takeoff and landing, the
+// The flight computer: vario from the barometer (once a second) and the accelerometer (25 times a second,
+// so the climb shows within a second instead of 2-3), height, speed, track, takeoff and landing, the
 // thermal (circling, its average and gain, the core), wind from circling, and the recording.
 
 import Toybox.Activity;
@@ -25,6 +26,10 @@ class Flight {
     var kVar = 0.0;
     var p00 = 10.0; var p01 = 0.0; var p11 = 10.0;
     var lastBaroMs = 0;
+    // the accelerometer: gravity's direction (slowly averaged), the latest pressure height not yet used
+    var gx = null; var gy = 0.0; var gz = 0.0;
+    var accelMs = 0;            // when accelerometer data last came
+    var newZ = null;
     var vario = 0.0;            // m/s
     var alt = null;             // m, the watch's (calibrated) altitude
     var maxAlt = null;
@@ -47,6 +52,8 @@ class Flight {
     var trackLen = 0.0;         // m
     var lastLat = null; var lastLon = null;
     var maxClimb = 0.0;
+    var groundAlt = null;       // takeoff's height (on the ground: where you are)
+    var xcDist = 0.0;           // m, the farthest from takeoff so far
     var fastCount = 0; var slowCount = 0;
     var landedMs = 0;
 
@@ -79,9 +86,15 @@ class Flight {
             alt = info.altitude;
             if (phase == FLYING && (maxAlt == null || alt > maxAlt)) { maxAlt = alt; }
         }
+        if (phase == GROUND && alt != null) { groundAlt = alt; }
+        // the pressure as measured (the watch's own altitude is smoothed and lags)
+        var p = null;
+        var ai = Activity.getActivityInfo();
+        if (ai != null && (ai has :rawAmbientPressure) && ai.rawAmbientPressure != null) { p = ai.rawAmbientPressure; }
+        else if (info.pressure != null) { p = info.pressure; }
         var z = null;
-        if (info.pressure != null) {
-            z = 44330.0 * (1.0 - Math.pow(info.pressure / 101325.0, 0.190295));
+        if (p != null && p > 10000) {
+            z = 44330.0 * (1.0 - Math.pow(p / 101325.0, 0.190295));
         } else if (info.altitude != null) {
             z = info.altitude;
         }
@@ -90,7 +103,40 @@ class Flight {
         var dt = lastBaroMs == 0 ? 1.0 : (now - lastBaroMs) / 1000.0;
         lastBaroMs = now;
         if (dt <= 0.05 || dt > 10.0) { dt = 1.0; }
-        kalman(z, dt);
+        if (motion() && kAlt != null) {
+            newZ = z;   // used at the end of the next second of accelerometer data
+        } else {
+            kalman(z, dt);
+            settled();
+        }
+    }
+
+    // the accelerometer is in use: switched on and sending
+    function motion() {
+        return setting("motion", true) && System.getTimer() - accelMs < 3000;
+    }
+
+    // a second of accelerometer data (25 samples, in thousandths of g): the upward acceleration moves
+    // the climb at once, then the pressure height corrects it
+    function onAccel(data) as Void {
+        if (!setting("motion", true) || data.accelerometerData == null) { return; }
+        var x = data.accelerometerData.x; var y = data.accelerometerData.y; var zz = data.accelerometerData.z;
+        if (x == null || x.size() == 0) { return; }
+        accelMs = System.getTimer();
+        var dt = 1.0 / x.size();
+        for (var i = 0; i < x.size(); i++) {
+            // gravity: where the acceleration points on average (about 2 s), so the watch may be held any way
+            if (gx == null) { gx = x[i].toFloat(); gy = y[i].toFloat(); gz = zz[i].toFloat(); }
+            gx += (x[i] - gx) * 0.02; gy += (y[i] - gy) * 0.02; gz += (zz[i] - gz) * 0.02;
+            var g = Math.sqrt(gx * gx + gy * gy + gz * gz);
+            if (g < 500) { continue; }
+            var up = (x[i] * gx + y[i] * gy + zz[i] * gz) / g - g;     // thousandths of g, upwards
+            predict(clamp(up * 0.00980665, -15.0, 15.0), dt);
+        }
+        if (newZ != null && kAlt != null) { update(newZ); newZ = null; settled(); }
+    }
+
+    function settled() {
         vario = kVar;
         varioHist.add(vario);
         if (varioHist.size() > 30) { varioHist = varioHist.slice(1, null); }
@@ -98,6 +144,32 @@ class Flight {
             var v5 = average(varioHist, 5);
             if (v5 > maxClimb) { maxClimb = v5; }
         }
+    }
+
+    // with the accelerometer: one step ahead with the measured upward acceleration
+    function predict(u, dt) {
+        if (kAlt == null) { return; }
+        kAlt = kAlt + kVar * dt + u * dt * dt / 2.0;
+        kVar = kVar + u * dt;
+        var q = 3.0;     // (m/s²)² the accelerometer's noise on the wrist (arm movements)
+        var dt2 = dt * dt;
+        p00 = p00 + dt * (2.0 * p01 + dt * p11) + q * dt2 * dt2 / 4.0;
+        p01 = p01 + dt * p11 + q * dt2 * dt / 2.0;
+        p11 = p11 + q * dt2;
+    }
+
+    // the pressure height measured
+    function update(z) {
+        var r = 0.3;
+        var s = p00 + r;
+        var k0 = p00 / s; var k1 = p01 / s;
+        var y = z - kAlt;
+        kAlt = kAlt + k0 * y;
+        kVar = kVar + k1 * y;
+        var o01 = p01;
+        p00 = (1.0 - k0) * p00;
+        p01 = (1.0 - k0) * o01;
+        p11 = p11 - k1 * o01;
     }
 
     // position and climb: a steady acceleration model, the pressure height measured
@@ -144,6 +216,7 @@ class Flight {
             if (lastLat != null) { trackLen += dist(lastLat, lastLon, lat, lon); }
             lastLat = lat; lastLon = lon;
             if (takeoffLat != null) { distTakeoff = dist(takeoffLat, takeoffLon, lat, lon); }
+            if (distTakeoff > xcDist) { xcDist = distTakeoff; }
             thermal();
             // landed: 30 s slow and level
             slowCount = (speed < 1.5 && abs(vario) < 0.5) ? slowCount + 1 : 0;
@@ -227,7 +300,7 @@ class Flight {
     // ready for the next flight
     function reset() {
         phase = GROUND;
-        flightSecs = 0; distTakeoff = 0.0; trackLen = 0.0; maxClimb = 0.0; maxAlt = null;
+        flightSecs = 0; distTakeoff = 0.0; trackLen = 0.0; maxClimb = 0.0; maxAlt = null; xcDist = 0.0;
         takeoffLat = null; takeoffLon = null; lastLat = null; lastLon = null;
         fastCount = 0; slowCount = 0;
         circling = false; thAvg = null; thGain = null; lift = []; coreLat = null; coreLon = null; heads = [];
@@ -304,6 +377,26 @@ class Flight {
     }
 
     function avgVario() { return average(varioHist, 30); }
+
+    // height above takeoff (the watch has no terrain heights)
+    function agl() {
+        if (alt == null || groundAlt == null) { return null; }
+        return alt - groundAlt;
+    }
+
+    // the air's own climb: the climb plus what the glider sinks at its airspeed (a usual paraglider: 1.1 m/s at
+    // 37 km/h, more when faster or slower). Airspeed: ground speed less the wind, once the wind is known.
+    function netto() {
+        var air = speed;
+        if (windSpd != null && windFrom != null && hasFix) {
+            var tr = Math.toRadians(track); var wt = Math.toRadians(windFrom + 180.0);
+            var ax = speed * Math.sin(tr) - windSpd * Math.sin(wt);
+            var ay = speed * Math.cos(tr) - windSpd * Math.cos(wt);
+            air = Math.sqrt(ax * ax + ay * ay);
+        }
+        var k = air * 3.6 - 30.0;
+        return shownVario() + 1.0 + 0.002 * k * k;
+    }
 
     // glide ratio over the last 20 s (null when not gliding down)
     function glide() {

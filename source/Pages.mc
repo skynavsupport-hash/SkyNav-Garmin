@@ -35,12 +35,12 @@ function valid(p) {
 
 function idx(sym) { return INSTS.indexOf(sym); }
 
-// standard: 5 numbers as a sports watch, the thermal arrow, the flight's numbers
+// standard: 5 numbers as a sports watch, the thermal arrow, and L/D · AGL, netto · wind, from takeoff · XC
 function defaultPages() {
     return [
         [STYLE_FIVE, [idx(:track), idx(:speed), idx(:vario), idx(:alt), idx(:time)]],
         [STYLE_THERMAL, []],
-        [STYLE_GRID, [idx(:ld), idx(:maxAlt), idx(:maxClimb), idx(:dist), idx(:wind), idx(:clock)]]
+        [STYLE_GRID, [idx(:ld), idx(:agl), idx(:netto), idx(:wind), idx(:dist), idx(:xc)]]
     ];
 }
 

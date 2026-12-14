@@ -11,9 +11,9 @@ const DIM = 0x8E8E93;
 const WHITE = 0xFFFFFF;
 const ACCENT = 0xFFD60A;
 
-// the order of the list when choosing a number
+// the list when choosing a number. Pages keep each number as its place in this list: add new ones at the end.
 const INSTS = [:vario, :avg, :thAvg, :thGain, :maxClimb, :alt, :gpsAlt, :maxAlt, :speed, :ld, :track,
-    :wind, :time, :clock, :dist, :trackLen, :temp];
+    :wind, :time, :clock, :dist, :trackLen, :temp, :agl, :netto, :xc];
 
 function instName(id) {
     switch (id) {
@@ -34,6 +34,9 @@ function instName(id) {
         case :dist: return "From takeoff";
         case :trackLen: return "Distance flown";
         case :temp: return "Temperature";
+        case :agl: return "AGL (above takeoff)";
+        case :netto: return "Netto (air's climb)";
+        case :xc: return "XC distance";
     }
     return "?";
 }
@@ -106,7 +109,7 @@ function inst(id) {
             return [f.hasFix ? f.track.toNumber().format("%03d") : "--", f.hasFix ? compass(f.track) : "TRACK", WHITE];
         case :wind:
             return [f.windSpd == null ? "--" : fmtSpeed(f.windSpd),
-                "WIND " + (f.windFrom == null ? speedUnit() : compass(f.windFrom)), WHITE];
+                "WIND " + (f.windFrom == null ? speedUnit() : speedUnit() + " " + compass(f.windFrom)), WHITE];
         case :time:
             return [formatTime(f.flightSecs), "FLIGHT", ACCENT];
         case :clock: {
@@ -116,7 +119,17 @@ function inst(id) {
             return [h.format("%d") + ":" + c.min.format("%02d"), "CLOCK", ACCENT];
         }
         case :dist:
-            return [fmtDist(f.distTakeoff), "TAKEOFF " + distUnit(), WHITE];
+            return [fmtDist(f.distTakeoff), "FROM TO " + distUnit(), WHITE];
+        case :xc:
+            return [fmtDist(f.xcDist), "XC " + distUnit(), WHITE];
+        case :agl: {
+            var h = f.agl();
+            return [h == null ? "--" : fmtAlt(h), "AGL " + altUnit(), WHITE];
+        }
+        case :netto: {
+            var n = f.netto();
+            return [fmtVario(n), "NETTO " + varioUnit(), climbColor(n)];
+        }
         case :trackLen:
             return [fmtDist(f.trackLen), "FLOWN " + distUnit(), WHITE];
         case :temp: {

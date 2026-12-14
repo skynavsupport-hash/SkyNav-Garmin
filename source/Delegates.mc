@@ -1,8 +1,10 @@
 // Buttons and menus.
-//  - Up / Down (or swipe): the pages.
+//  - Up / Down (or swipe up / down): the pages.
 //  - Start: on the ground, start the flight now (and recording); in flight, the flight menu (resume, save, discard).
 //  - Back: in flight, the flight menu (so a flight isn't lost by mistake); otherwise leave SkyNav.
 //  - Hold Up (menu): pages, sound, vibration, sound test.
+// Only the buttons do these: a tap or a sideways swipe on the screen does nothing (a sleeve or a glove brushing
+// the screen mustn't start, pause or end a flight).
 
 import Toybox.Application;
 import Toybox.Lang;
@@ -14,18 +16,25 @@ class PagesDelegate extends WatchUi.BehaviorDelegate {
     function onNextPage() { $.view.next(); return true; }
     function onPreviousPage() { $.view.prev(); return true; }
 
-    function onSelect() {
-        if ($.flight.session == null) { $.flight.manualStart(); } else { flightMenu(); }
-        return true;
-    }
-
-    // a tap on the screen does nothing (no starting a flight by touching it)
-    function onTap(evt) { return true; }
-
-    function onBack() {
-        if ($.flight.session != null) { flightMenu(); return true; }
+    // the Start and Back buttons themselves (not the screen)
+    function onKey(evt) {
+        var k = evt.getKey();
+        if (k == WatchUi.KEY_ENTER) {
+            if ($.flight.session == null) { $.flight.manualStart(); } else { flightMenu(); }
+            return true;
+        }
+        if (k == WatchUi.KEY_ESC) {
+            if ($.flight.session != null) { flightMenu(); }
+            else { WatchUi.popView(WatchUi.SLIDE_RIGHT); }   // leave SkyNav
+            return true;
+        }
         return false;
     }
+
+    // a tap (select) or a swipe to the right (back) on the screen: nothing
+    function onSelect() { return true; }
+    function onTap(evt) { return true; }
+    function onBack() { return true; }
 
     function onMenu() { settingsMenu(); return true; }
 }
@@ -74,6 +83,7 @@ function settingsMenu() {
     m.addItem(new WatchUi.MenuItem("Pages", "" + $.pages.size() + " pages · change them", :pages, null));
     m.addItem(new WatchUi.ToggleMenuItem("Vario sound", null, :sound, f.setting("sound", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Buzz in lift", null, :vibrate, f.setting("vibrate", true), null));
+    m.addItem(new WatchUi.ToggleMenuItem("Quick vario", "uses the motion sensor", :motion, f.setting("motion", true), null));
     m.addItem(new WatchUi.MenuItem("Test sound", "climb, sink, quiet", :test, null));
     m.addItem(new WatchUi.MenuItem(f.session == null ? "Start flight now" : "End flight", null, :flight, null));
     m.addItem(new WatchUi.MenuItem("About", "SkyNav " + APP_VERSION, :about, null));
@@ -85,8 +95,9 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item) {
         var id = item.getId();
-        if (id == :sound || id == :vibrate) {
-            Application.Storage.setValue(id == :sound ? "sound" : "vibrate", (item as WatchUi.ToggleMenuItem).isEnabled());
+        if (id == :sound || id == :vibrate || id == :motion) {
+            Application.Storage.setValue(id == :sound ? "sound" : (id == :vibrate ? "vibrate" : "motion"),
+                (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :pages) {
             pagesMenu();
         } else if (id == :test) {

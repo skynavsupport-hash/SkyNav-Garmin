@@ -14,11 +14,19 @@ import Toybox.WatchUi;
 
 const LINE = 0x8E8E93;
 
+// Rubik Bold numbers (resources/fonts): wide and round, any colour
+var fontBig = null;
+var fontMid = null;
+var fontSmall = null;
+
 class PagesView extends WatchUi.View {
     var page = 0;
 
     function initialize() {
         View.initialize();
+        $.fontBig = WatchUi.loadResource(Rez.Fonts.Big);
+        $.fontMid = WatchUi.loadResource(Rez.Fonts.Mid);
+        $.fontSmall = WatchUi.loadResource(Rez.Fonts.Small);
     }
 
     function next() { page = (page + 1) % $.pages.size(); WatchUi.requestUpdate(); }
@@ -90,15 +98,16 @@ class PagesView extends WatchUi.View {
         var text = m[0];
         if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
         var cy = (y1 + y2) / 2;
-        var room = d * (arrow ? 0.56 : 0.70);
-        var font = fitFont(dc, text, room, (y2 - y1) * 1.05);
+        var room = d * (arrow ? 0.62 : 0.78);
+        var font = fitFont(dc, text, room, (y2 - y1) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y2 - y1) * 0.55;
         var aw = arrow ? ah * 0.8 : 0;
         var gap = arrow ? d * 0.03 : 0;
         var x0 = d / 2 - (tw + aw + gap) / 2;
         if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        // the large number in colour: green in lift, red in strong sink (the climb), else the number's own
+        dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
         dc.drawText(d * 0.86, y2 - dc.getFontHeight(Graphics.FONT_XTINY) - 2, Graphics.FONT_XTINY, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
@@ -235,12 +244,13 @@ function fitFont(dc, text, w, h) {
     for (var i = 0; i < chars.size(); i++) {
         if ("0123456789.:-".find(chars[i].toString()) == null) { numeric = false; break; }
     }
+    // numbers in Rubik (its line height is just the digits), then the watch's own fonts (with space above and below)
     var fonts = numeric
-        ? [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
-           Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY]
+        ? [$.fontBig, $.fontMid, $.fontSmall, Graphics.FONT_NUMBER_MILD, Graphics.FONT_SMALL, Graphics.FONT_TINY]
         : [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
     for (var i = 0; i < fonts.size(); i++) {
-        if (dc.getTextWidthInPixels(text, fonts[i]) <= w && dc.getFontHeight(fonts[i]) * 0.8 <= h) { return fonts[i]; }
+        var tall = dc.getFontHeight(fonts[i]) * ((numeric && i < 3) ? 1.0 : 0.8);
+        if (dc.getTextWidthInPixels(text, fonts[i]) <= w && tall <= h) { return fonts[i]; }
     }
     return fonts[fonts.size() - 1];
 }
