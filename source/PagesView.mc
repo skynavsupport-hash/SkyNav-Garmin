@@ -21,6 +21,8 @@ var fontSmall = null;
 
 class PagesView extends WatchUi.View {
     var page = 0;
+    var autoFrom = null;    // the page to go back to after a thermal (the thermal page came up by itself)
+    var leftAt = 0;         // when the circling stopped
 
     function initialize() {
         View.initialize();
@@ -29,8 +31,31 @@ class PagesView extends WatchUi.View {
         $.fontSmall = WatchUi.loadResource(Rez.Fonts.Small);
     }
 
-    function next() { page = (page + 1) % $.pages.size(); WatchUi.requestUpdate(); }
-    function prev() { page = (page + $.pages.size() - 1) % $.pages.size(); WatchUi.requestUpdate(); }
+    // a button press: the pilot's choice, so no going back by itself
+    function next() { autoFrom = null; page = (page + 1) % $.pages.size(); WatchUi.requestUpdate(); }
+    function prev() { autoFrom = null; page = (page + $.pages.size() - 1) % $.pages.size(); WatchUi.requestUpdate(); }
+
+    // once a second: the thermal page when circling starts in flight (Flight.entering), back to the page before
+    // 10 s after the circling stops. "Thermal page by itself" in the menu.
+    function autoThermal() {
+        var f = $.flight;
+        if (!f.setting("autoThermal", true) || f.phase != FLYING) { autoFrom = null; return; }
+        var t = -1;
+        for (var i = 0; i < $.pages.size(); i++) { if ($.pages[i][0] == STYLE_THERMAL) { t = i; break; } }
+        if (t < 0) { return; }
+        if (f.circling) {
+            leftAt = 0;
+            if (page != t && autoFrom == null) { autoFrom = page; page = t; WatchUi.requestUpdate(); }
+        } else if (autoFrom != null) {
+            var now = System.getTimer();
+            if (leftAt == 0) { leftAt = now; }
+            else if (now - leftAt > 10000) {
+                page = autoFrom < $.pages.size() ? autoFrom : 0;
+                autoFrom = null; leftAt = 0;
+                WatchUi.requestUpdate();
+            }
+        }
+    }
 
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);

@@ -85,6 +85,7 @@ function settingsMenu() {
     m.addItem(new WatchUi.ToggleMenuItem("Vario sound", null, :sound, f.setting("sound", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Sound on the ground", "off: only in flight", :groundSound, f.setting("groundSound", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Buzz in lift", null, :vibrate, f.setting("vibrate", true), null));
+    m.addItem(new WatchUi.ToggleMenuItem("Thermal page by itself", "when circling", :autoThermal, f.setting("autoThermal", true), null));
     m.addItem(new WatchUi.ToggleMenuItem("Quick vario", "uses the motion sensor", :motion, f.setting("motion", true), null));
     m.addItem(new WatchUi.MenuItem("Test sound", "climb, sink, quiet", :test, null));
     m.addItem(new WatchUi.MenuItem(f.session == null ? "Start flight now" : "End flight", null, :flight, null));
@@ -97,8 +98,9 @@ class SettingsDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item) {
         var id = item.getId();
-        if (id == :sound || id == :vibrate || id == :motion || id == :groundSound) {
-            var key = id == :sound ? "sound" : (id == :vibrate ? "vibrate" : (id == :motion ? "motion" : "groundSound"));
+        if (id == :sound || id == :vibrate || id == :motion || id == :groundSound || id == :autoThermal) {
+            var key = id == :sound ? "sound" : (id == :vibrate ? "vibrate" : (id == :motion ? "motion" :
+                (id == :groundSound ? "groundSound" : "autoThermal")));
             Application.Storage.setValue(key, (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :pages) {
             pagesMenu();

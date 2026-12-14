@@ -230,6 +230,7 @@ class Flight {
     // once a second
     function tick() as Void {
         if (phase == FLYING) { flightSecs = (System.getTimer() - takeoffMs) / 1000; }
+        if ($.view != null) { $.view.autoThermal(); }
         // no answer to "Landed?" in 2 min: save
         if (phase == LANDED && System.getTimer() - landedMs > 120000) {
             WatchUi.popView(WatchUi.SLIDE_DOWN);
@@ -319,7 +320,7 @@ class Flight {
         var sum = 0.0;
         for (var i = 1; i < heads.size(); i++) { sum += turn(heads[i - 1], heads[i]); }
         var turning = abs(sum);
-        if (!circling && turning >= 300.0) {
+        if (!circling && (turning >= 300.0 || entering())) {
             circling = true;
             thStartAlt = alt == null ? 0.0 : alt; thStartMs = System.getTimer();
             lift = []; turned = 0.0; gsMin = 99.0; gsMax = 0.0;
@@ -354,6 +355,18 @@ class Flight {
                 turned = 0.0; gsMin = 99.0; gsMax = 0.0;
             }
         }
+    }
+
+    // into a thermal: the last turn reached 270°, or 180° with at least 1 m/s average climb over it
+    function entering() {
+        var cum = 0.0;
+        for (var i = heads.size() - 1; i > 0; i--) {
+            cum += turn(heads[i - 1], heads[i]);
+            var secs = heads.size() - i;
+            if (abs(cum) >= 270.0) { return true; }
+            if (abs(cum) >= 180.0 && average(varioHist, secs) >= 1.0) { return true; }
+        }
+        return false;
     }
 
     // ---- what the pages show
