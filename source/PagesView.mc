@@ -40,6 +40,7 @@ class PagesView extends WatchUi.View {
         var style = pg[0]; var ids = pageInsts(pg);
         if (style == STYLE_FIVE || style == STYLE_THREE) { drawStack(dc, ids); }
         else if (style == STYLE_GRID) { drawGrid(dc, ids); }
+        else if (style == STYLE_RINGS) { drawRings(dc, ids); }
         else { drawThermal(dc); }
         drawTop(dc);
         drawDots(dc);
@@ -78,10 +79,8 @@ class PagesView extends WatchUi.View {
         var bi = five ? 2 : 1;
         var mid = ids[bi];
         var m = inst(mid);
-        var v = $.flight.shownVario();
-        var climb = (mid == :vario || mid == :avg || mid == :thAvg);
-        if (mid == :avg) { v = $.flight.avgVario(); }
-        if (mid == :thAvg) { v = $.flight.thAvg == null ? 0.0 : $.flight.thAvg; }
+        var climb = (mid == :vario || mid == :avg || mid == :thAvg || mid == :netto);
+        var v = climbValue(mid);
         if (climb) { tint(dc, v); }
 
         var top = d * 0.14; var bottom = d * 0.88;
@@ -148,6 +147,50 @@ class PagesView extends WatchUi.View {
         dc.setColor(LINE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawLine(d / 2 - w / 2, y, d / 2 + w / 2, y);
+    }
+
+    // ---- rings: one large number on top (the climb: an arrow and the tint), three in rings below
+
+    function drawRings(dc, ids) {
+        var d = dc.getWidth().toFloat();
+        var mid = ids[0];
+        var m = inst(mid);
+        var climb = (mid == :vario || mid == :avg || mid == :thAvg || mid == :netto);
+        var v = climbValue(mid);
+        if (climb) { tint(dc, v); }
+        var arrow = climb && abs(v) >= 0.2;
+        var text = m[0];
+        if (arrow && text.substring(0, 1).equals("-")) { text = text.substring(1, text.length()); }
+        var y0 = d * 0.13; var y1 = d * 0.50;
+        var cy = (y0 + y1) / 2;
+        var font = fitFont(dc, text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
+        var tw = dc.getTextWidthInPixels(text, font);
+        var ah = (y1 - y0) * 0.5; var aw = arrow ? ah * 0.8 : 0; var gap = arrow ? d * 0.03 : 0;
+        var x0 = d / 2 - (tw + aw + gap) / 2;
+        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
+        dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(d * 0.80, y1 + 2, Graphics.FONT_XTINY, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
+        // the rings: left, bottom, right; the ring in the number's own colour (white numbers: soft grey / sky blue)
+        var r = d * 0.125;
+        var spots = [[d * 0.27, d * 0.665], [d * 0.50, d * 0.79], [d * 0.73, d * 0.665]];
+        var rims = [0xD8D8DC, 0x64B5FF, ACCENT];
+        for (var i = 0; i < 3; i++) { ring(dc, ids[i + 1], spots[i][0], spots[i][1], r, rims[i]); }
+    }
+
+    function ring(dc, id, cx, cy, r, rim) {
+        var m = inst(id);
+        dc.setColor(0x161616, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, r);
+        dc.setColor(m[2] == WHITE ? rim : m[2], Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(5);
+        dc.drawCircle(cx, cy, r);
+        var font = fitFont(dc, m[0], r * 1.55, r * 0.75);
+        dc.setColor(m[2] == ACCENT ? WHITE : m[2], Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy - r * 0.12, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy + r * 0.52, Graphics.FONT_XTINY, shortSub(m[1]), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---- grid
@@ -227,6 +270,20 @@ class PagesView extends WatchUi.View {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon(out);
     }
+}
+
+// the climb a large number shows (for its arrow and tint)
+function climbValue(id) {
+    var f = $.flight;
+    if (id == :avg) { return f.avgVario(); }
+    if (id == :thAvg) { return f.thAvg == null ? 0.0 : f.thAvg; }
+    if (id == :netto) { return f.netto(); }
+    return f.shownVario();
+}
+
+// a ring is small: "FLIGHT", "ALT M" rather than the long names
+function shortSub(s) {
+    return s.length() > 9 ? s.substring(0, 9) : s;
 }
 
 // the colour at a fraction of its brightness

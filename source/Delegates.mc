@@ -124,7 +124,7 @@ function pagesMenu() {
 
 function pageSummary(pg) {
     if (pg[0] == STYLE_THERMAL) { return "Thermal arrow"; }
-    var big = pg[0] == STYLE_FIVE ? 2 : (pg[0] == STYLE_THREE ? 1 : 0);
+    var big = bigIndex(pg[0]); if (big < 0) { big = 0; }
     return styleName(pg[0]) + " · " + instName(INSTS[pg[1][big]]);
 }
 
@@ -172,7 +172,7 @@ class PageMenuDelegate extends WatchUi.Menu2InputDelegate {
         var pg = $.pages[n];
         if (id == :layout) {
             var m = new WatchUi.Menu2({:title => "Layout"});
-            for (var st = 0; st <= 3; st++) { m.addItem(new WatchUi.MenuItem(styleName(st), st == pg[0] ? "chosen" : null, st, null)); }
+            for (var st = 0; st <= STYLE_LAST; st++) { m.addItem(new WatchUi.MenuItem(styleName(st), st == pg[0] ? "chosen" : null, st, null)); }
             WatchUi.pushView(m, new StyleDelegate(n), WatchUi.SLIDE_LEFT);
         } else if (id == :addNum) {
             pg[1].add(idx(:alt)); savePages(); reopen();
