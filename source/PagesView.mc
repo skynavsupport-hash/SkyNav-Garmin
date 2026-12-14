@@ -122,9 +122,11 @@ class PagesView extends WatchUi.View {
         row(dc, five ? [ids[3], ids[4]] : [ids[2]], y2, bottom, d * 0.74);
 
         // the large number, with the arrow
-        var arrow = climb && (v >= 0.1 || v <= -0.2);
         var text = m[0];
-        if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
+        var down = text.substring(0, 1).equals("-");
+        // a climb: no sign, the arrow shows which way (up from 0.1, down whenever the number would read minus)
+        var arrow = climb && (v >= 0.1 || down);
+        if (climb && down) { text = text.substring(1, text.length()); }
         var cy = (y1 + y2) / 2;
         var room = d * (arrow ? 0.62 : 0.78);
         // a climb keeps one size, whatever its value (as if "8.8" beside the arrow), so it doesn't jump
@@ -134,7 +136,7 @@ class PagesView extends WatchUi.View {
         var aw = arrow ? ah * 0.8 : 0;
         var gap = arrow ? d * 0.03 : 0;
         var x0 = d / 2 - (tw + aw + gap) / 2;
-        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
+        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, !down, down ? (v <= -1.5 ? SINK : WHITE) : LIFT); }
         // the large number in colour: green in lift, red in strong sink (the climb), else the number's own
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -190,16 +192,17 @@ class PagesView extends WatchUi.View {
         var climb = (mid == :vario || mid == :avg || mid == :thAvg || mid == :netto);
         var v = climbValue(mid);
         if (climb) { tint(dc, v); }
-        var arrow = climb && (v >= 0.1 || v <= -0.2);
         var text = m[0];
-        if (arrow && text.substring(0, 1).equals("-")) { text = text.substring(1, text.length()); }
+        var down = text.substring(0, 1).equals("-");
+        var arrow = climb && (v >= 0.1 || down);
+        if (climb && down) { text = text.substring(1, text.length()); }
         var y0 = d * 0.11; var y1 = d * 0.47;
         var cy = (y0 + y1) / 2;
         var font = climb ? fitFont(dc, climbTemplate(), d * 0.60, (y1 - y0) * 0.95) : fitFont(dc, text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y1 - y0) * 0.5; var aw = arrow ? ah * 0.8 : 0; var gap = arrow ? d * 0.03 : 0;
         var x0 = d / 2 - (tw + aw + gap) / 2;
-        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
+        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, !down, down ? (v <= -1.5 ? SINK : WHITE) : LIFT); }
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         // the rings: left, bottom, right (apart, inside the round screen); the ring in the number's own colour
@@ -278,11 +281,11 @@ class PagesView extends WatchUi.View {
 
     // ---- drawing helpers
 
-    // green from the first lift the beeps play (0.1 m/s), stronger and reaching lower down the screen as the
-    // climb grows (full at 4 m/s); red in strong sink (from -1.5 m/s: normal gliding stays black)
+    // green from the first lift the beeps play (0.1 m/s), clearly seen at once, deeper and reaching lower down
+    // the screen as the climb grows (full at 3 m/s); red in strong sink (from -1.5 m/s: normal gliding stays black)
     function tint(dc, v) {
         var s = 0.0; var reach = 0.6;
-        if (v >= 0.1) { s = clamp(0.10 + 0.13 * v, 0.10, 0.62); reach = clamp(0.45 + 0.12 * v, 0.45, 0.95); }
+        if (v >= 0.1) { s = clamp(0.30 + 0.12 * v, 0.30, 0.66); reach = clamp(0.55 + 0.12 * v, 0.55, 0.95); }
         else if (v <= -1.5) { s = clamp(0.12 + 0.06 * -v, 0.12, 0.45); reach = 0.7; }
         if (s <= 0) { return; }
         var c = v > 0 ? LIFT : SINK;
