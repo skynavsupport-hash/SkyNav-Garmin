@@ -1,0 +1,17 @@
+info face="Rubik" size=48 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=36 base=34 scaleW=512 scaleH=64 pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4
+page id=0 file="rubik_mid.png"
+chars count=13
+char id=48 x=1 y=1 width=35 height=36 xoffset=-1 yoffset=-1 xadvance=33 page=0 chnl=15
+char id=49 x=38 y=1 width=26 height=36 xoffset=-1 yoffset=-1 xadvance=24 page=0 chnl=15
+char id=50 x=66 y=1 width=33 height=36 xoffset=-1 yoffset=-1 xadvance=31 page=0 chnl=15
+char id=51 x=101 y=1 width=34 height=36 xoffset=-1 yoffset=-1 xadvance=32 page=0 chnl=15
+char id=52 x=137 y=1 width=35 height=36 xoffset=-1 yoffset=-1 xadvance=33 page=0 chnl=15
+char id=53 x=174 y=1 width=33 height=36 xoffset=-1 yoffset=-1 xadvance=31 page=0 chnl=15
+char id=54 x=209 y=1 width=33 height=36 xoffset=-1 yoffset=-1 xadvance=31 page=0 chnl=15
+char id=55 x=244 y=1 width=30 height=36 xoffset=-1 yoffset=-1 xadvance=28 page=0 chnl=15
+char id=56 x=276 y=1 width=35 height=36 xoffset=-1 yoffset=-1 xadvance=32 page=0 chnl=15
+char id=57 x=313 y=1 width=33 height=36 xoffset=-1 yoffset=-1 xadvance=31 page=0 chnl=15
+char id=46 x=348 y=1 width=16 height=11 xoffset=-1 yoffset=24 xadvance=14 page=0 chnl=15
+char id=58 x=366 y=1 width=16 height=28 xoffset=-1 yoffset=7 xadvance=14 page=0 chnl=15
+char id=45 x=384 y=1 width=25 height=20 xoffset=-1 yoffset=15 xadvance=23 page=0 chnl=15

@@ -1,0 +1,8 @@
+<!-- Rubik (SIL Open Font License, see FONT-LICENSE-Rubik.txt), made by tools/make_fonts.py for a 390 px round screen -->
+<fonts>
+    <font id="Big" filename="rubik_big.fnt" antialias="true"/>
+    <font id="Mid" filename="rubik_mid.fnt" antialias="true"/>
+    <font id="Small" filename="rubik_small.fnt" antialias="true"/>
+    <font id="Ring" filename="rubik_ring.fnt" antialias="true"/>
+    <font id="Label" filename="rubik_label.fnt" antialias="true"/>
+</fonts>

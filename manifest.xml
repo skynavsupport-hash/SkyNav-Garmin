@@ -1,11 +1,33 @@
 <?xml version="1.0"?>
-<!-- SkyNav for Garmin watches: a watch app (opened from the activity list), Forerunner 265 / 265S first. -->
+<!-- SkyNav for Garmin watches: a watch app (opened from the activity list). The watches: devices.txt (keep both lists the same). -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
     <iq:application id="f5069ff4-6e5b-4390-855c-1b9fdb3a4e44" type="watch-app" name="@Strings.AppName"
         entry="SkyNavApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
         <iq:products>
             <iq:product id="fr265"/>
             <iq:product id="fr265s"/>
+            <iq:product id="fr255"/>
+            <iq:product id="fr255s"/>
+            <iq:product id="fr255m"/>
+            <iq:product id="fr255sm"/>
+            <iq:product id="fr955"/>
+            <iq:product id="fr965"/>
+            <iq:product id="fenix7"/>
+            <iq:product id="fenix7s"/>
+            <iq:product id="fenix7x"/>
+            <iq:product id="fenix7pro"/>
+            <iq:product id="fenix7spro"/>
+            <iq:product id="fenix7xpro"/>
+            <iq:product id="fenix7pronowifi"/>
+            <iq:product id="fenix7xpronowifi"/>
+            <iq:product id="epix2pro42mm"/>
+            <iq:product id="epix2pro47mm"/>
+            <iq:product id="epix2pro51mm"/>
+            <iq:product id="fenix843mm"/>
+            <iq:product id="fenix847mm"/>
+            <iq:product id="fenix8solar47mm"/>
+            <iq:product id="fenix8solar51mm"/>
+            <iq:product id="fenix8pro47mm"/>
         </iq:products>
         <iq:permissions>
             <iq:uses-permission id="Positioning"/>

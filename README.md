@@ -1,6 +1,7 @@
 # SkyNav for Garmin
 
-A paragliding vario and flight pages for Garmin watches, starting with the **Forerunner 265 / 265S**.
+A paragliding vario and flight pages for Garmin watches: **Forerunner 255 / 265 / 955 / 965** (all sizes), **fēnix 7 / 7 Pro**,
+**epix Pro** and **fēnix 8** (the full list: devices.txt). Made on a Forerunner 265; the others are built but not yet tried.
 A separate project from the SkyNav Android and iPhone apps: no shared code, so changes on either side don't affect the other.
 
 ## What it does
@@ -24,7 +25,7 @@ A separate project from the SkyNav Android and iPhone apps: no shared code, so c
 
 ## Getting it onto the watch
 Every push builds the app (GitHub Actions) and puts it on the release **garmin-latest**:
-1. Download `SkyNav-fr265.prg` (or `SkyNav-fr265s.prg` for the 265S).
+1. Download the file for your watch: `SkyNav-fr265.prg`, `SkyNav-fr265s.prg` (265S), `SkyNav-fenix7pro.prg` … (the names are in devices.txt).
 2. Connect the watch to the computer with its USB cable (on Windows it shows up as a drive / device "Forerunner 265").
 3. Copy the file into `GARMIN/APPS` on the watch.
 4. Unplug. SkyNav is in the watch's list of activities and apps (press Start).
