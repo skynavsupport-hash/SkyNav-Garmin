@@ -127,8 +127,8 @@ class PagesView extends WatchUi.View {
         if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
         var cy = (y1 + y2) / 2;
         var room = d * (arrow ? 0.62 : 0.78);
-        // the size from the widest the number gets (a climb "-8.8"), so it doesn't jump as the value changes
-        var font = fitFont(dc, climb ? "-8.8" : text, room, (y2 - y1) * 0.95);
+        // a climb keeps one size, whatever its value (as if "8.8" beside the arrow), so it doesn't jump
+        var font = climb ? fitFont(dc, climbTemplate(), d * 0.62, (y2 - y1) * 0.95) : fitFont(dc, text, room, (y2 - y1) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y2 - y1) * 0.55;
         var aw = arrow ? ah * 0.8 : 0;
@@ -195,7 +195,7 @@ class PagesView extends WatchUi.View {
         if (arrow && text.substring(0, 1).equals("-")) { text = text.substring(1, text.length()); }
         var y0 = d * 0.11; var y1 = d * 0.47;
         var cy = (y0 + y1) / 2;
-        var font = fitFont(dc, climb ? "-8.8" : text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
+        var font = climb ? fitFont(dc, climbTemplate(), d * 0.60, (y1 - y0) * 0.95) : fitFont(dc, text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y1 - y0) * 0.5; var aw = arrow ? ah * 0.8 : 0; var gap = arrow ? d * 0.03 : 0;
         var x0 = d / 2 - (tw + aw + gap) / 2;
@@ -303,6 +303,9 @@ class PagesView extends WatchUi.View {
         dc.fillPolygon(out);
     }
 }
+
+// the widest a climb number gets beside its arrow (no sign there): sets its one size
+function climbTemplate() { return feet() ? "880" : "8.8"; }
 
 // the climb a large number shows (for its arrow and tint)
 function climbValue(id) {
