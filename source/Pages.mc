@@ -37,7 +37,7 @@ function valid(p) {
 
 function idx(sym) { return INSTS.indexOf(sym); }
 
-// standard: 5 numbers as a sports watch, rings, the thermal arrow, and L/D · AGL, netto · wind, from takeoff · XC
+// standard: 5 numbers as a sports watch, rings, the thermal arrow, and L/D · ATO, netto · wind, from takeoff · XC
 function defaultPages() {
     return [
         [STYLE_FIVE, [idx(:track), idx(:speed), idx(:vario), idx(:alt), idx(:time)]],

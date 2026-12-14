@@ -11,7 +11,7 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-const APP_VERSION = "0.6.2";
+const APP_VERSION = "0.7.0";
 
 // shared by the pages, the menus and the sensors
 var flight = null;
@@ -29,7 +29,7 @@ class SkyNavApp extends Application.AppBase {
     }
 
     function onStart(state) {
-        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
+        startGps();
         Sensor.enableSensorEvents(method(:onSensor));
         // the accelerometer, 25 times a second (delivered each second): a quicker vario
         if (Sensor has :registerSensorDataListener) {
@@ -41,6 +41,28 @@ class SkyNavApp extends Application.AppBase {
         }
         timer = new Timer.Timer();
         timer.start(method(:onTick), 1000, true);
+    }
+
+    // the best satellites the watch offers: all systems on both bands (L1 + L5, as running's "All + Multi-Band"),
+    // else all systems on L1, else what the watch chooses; the plain GPS if none of these is accepted
+    function startGps() {
+        var opts = {:acquisitionType => Position.LOCATION_CONTINUOUS};
+        if (Position has :hasConfigurationSupport) {
+            if ((Position has :CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1_L5) &&
+                Position.hasConfigurationSupport(Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1_L5)) {
+                opts[:configuration] = Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1_L5;
+            } else if ((Position has :CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1) &&
+                Position.hasConfigurationSupport(Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1)) {
+                opts[:configuration] = Position.CONFIGURATION_GPS_GLONASS_GALILEO_BEIDOU_L1;
+            } else if ((Position has :CONFIGURATION_SAT_IQ) && Position.hasConfigurationSupport(Position.CONFIGURATION_SAT_IQ)) {
+                opts[:configuration] = Position.CONFIGURATION_SAT_IQ;
+            }
+        }
+        try {
+            Position.enableLocationEvents(opts, method(:onPosition));
+        } catch (e) {
+            Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
+        }
     }
 
     function onStop(state) {

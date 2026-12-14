@@ -11,7 +11,7 @@ A separate project from the SkyNav Android and iPhone apps: no shared code, so c
   - Grid: 2 to 6 numbers
   - Thermal arrow: the way to the thermal's core
   With the climb in the middle, an arrow up or down beside it and the screen tinted green in lift, red in strong sink.
-- **Numbers**: vario, 30 s average, thermal average and gain, best climb, altitude, GPS altitude, highest, ground speed, glide ratio, track, wind (from circling), flight time, clock, distance from takeoff, distance flown, temperature. In the watch's units (Settings → System → Units).
+- **Numbers**: vario, 30 s average, thermal average and gain, best climb, netto, altitude, ATO (height above takeoff), GPS altitude, highest, ground speed, glide ratio, track, wind (from circling), flight time, clock, distance from takeoff, XC distance, distance flown, temperature. In the watch's units (Settings → System → Units).
 - **Recording**: takeoff is found by itself (5 s faster than 15 km/h), or press Start. Landing is found by itself (30 s slow and level) and asks "Landed?"; saved by itself after 2 minutes. The flight is a Garmin activity and goes to Garmin Connect.
 
 ## Buttons

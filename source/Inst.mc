@@ -34,7 +34,7 @@ function instName(id) {
         case :dist: return "From takeoff";
         case :trackLen: return "Distance flown";
         case :temp: return "Temperature";
-        case :agl: return "AGL (above takeoff)";
+        case :agl: return "ATO (above takeoff)";
         case :netto: return "Netto (air's climb)";
         case :xc: return "XC distance";
     }
@@ -96,7 +96,7 @@ function shortName(id) {
         case :dist: return "FROM TO";
         case :trackLen: return "FLOWN";
         case :temp: return "TEMP";
-        case :agl: return "AGL";
+        case :agl: return "ATO";
         case :netto: return "NETTO";
         case :xc: return "XC";
     }
@@ -152,7 +152,7 @@ function inst(id) {
             return [fmtDist(f.xcDist), "XC " + distUnit(), WHITE];
         case :agl: {
             var h = f.agl();
-            return [h == null ? "--" : fmtAlt(h), "AGL " + altUnit(), WHITE];
+            return [h == null ? "--" : fmtAlt(h), "ATO " + altUnit(), WHITE];
         }
         case :netto: {
             var n = f.netto();

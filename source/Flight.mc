@@ -395,7 +395,7 @@ class Flight {
 
     function avgVario() { return average(varioHist, 30); }
 
-    // height above takeoff (the watch has no terrain heights)
+    // ATO: height above takeoff (the watch has no terrain heights, so no real AGL)
     function agl() {
         if (alt == null || groundAlt == null) { return null; }
         return alt - groundAlt;
