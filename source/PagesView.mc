@@ -199,7 +199,7 @@ class PagesView extends WatchUi.View {
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(d * 0.80, y1 + 2, Graphics.FONT_XTINY, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(d * 0.80, y1 + 2, Graphics.FONT_XTINY, shortName(mid), Graphics.TEXT_JUSTIFY_RIGHT);   // names, no units
         // the rings: left, bottom, right; the ring in the number's own colour (white numbers: soft grey / sky blue)
         var r = d * 0.125;
         var spots = [[d * 0.27, d * 0.665], [d * 0.50, d * 0.79], [d * 0.73, d * 0.665]];
@@ -218,7 +218,7 @@ class PagesView extends WatchUi.View {
         dc.setColor(m[2] == ACCENT ? WHITE : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy - r * 0.12, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + r * 0.52, Graphics.FONT_XTINY, shortSub(m[1]), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, cy + r * 0.52, Graphics.FONT_XTINY, shortName(id), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---- grid
@@ -308,11 +308,6 @@ function climbValue(id) {
     if (id == :thAvg) { return f.thAvg == null ? 0.0 : f.thAvg; }
     if (id == :netto) { var n = f.netto(); return n == null ? 0.0 : n; }
     return f.shownVario();
-}
-
-// a ring is small: "FLIGHT", "ALT M" rather than the long names
-function shortSub(s) {
-    return s.length() > 9 ? s.substring(0, 9) : s;
 }
 
 // the colour at a fraction of its brightness
