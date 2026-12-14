@@ -17,25 +17,25 @@ class PagesDelegate extends WatchUi.BehaviorDelegate {
     function onNextPage() { $.view.next(); return true; }
     function onPreviousPage() { $.view.prev(); return true; }
 
-    // the Start and Back buttons themselves (not the screen)
-    function onKey(evt) {
-        var k = evt.getKey();
-        if (k == WatchUi.KEY_ENTER) {
-            if ($.flight.session == null) { $.flight.manualStart(); } else { flightMenu(); }
-            return true;
-        }
-        if (k == WatchUi.KEY_ESC) {
-            if ($.flight.session != null) { flightMenu(); }
-            else { System.exit(); }   // leave SkyNav
-            return true;
-        }
-        return false;
+    // A button is pressed (Start, Back...): noted, so the select / back that follows is known to come from a
+    // button and not from a tap or a swipe on the screen. Returns false: the watch carries on as usual.
+    var keyMs = 0;
+    function onKeyPressed(evt) { keyMs = System.getTimer(); return false; }
+    function fromButton() { return System.getTimer() - keyMs < 1500; }
+
+    // Start: on the ground start the flight now, in flight the flight menu. A tap on the screen: nothing.
+    function onSelect() {
+        if (!fromButton()) { return true; }
+        if ($.flight.session == null) { $.flight.manualStart(); } else { flightMenu(); }
+        return true;
     }
 
-    // a tap (select) or a swipe to the right (back) on the screen: nothing
-    function onSelect() { return true; }
-    function onTap(evt) { return true; }
-    function onBack() { return true; }
+    // Back: in flight the flight menu; otherwise leave SkyNav (the watch's own back). A swipe right: nothing.
+    function onBack() {
+        if (!fromButton()) { return true; }
+        if ($.flight.session != null) { flightMenu(); return true; }
+        return false;
+    }
 
     function onMenu() { settingsMenu(); return true; }
 }

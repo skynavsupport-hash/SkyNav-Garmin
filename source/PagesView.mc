@@ -140,8 +140,12 @@ class PagesView extends WatchUi.View {
         // the large number in colour: green in lift, red in strong sink (the climb), else the number's own
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(d * 0.86, y2 - dc.getFontHeight($.fontLabel) - 4, $.fontLabel, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
+        // its unit just after it, low down, only where there's room (never over the number)
+        var end = x0 + aw + gap + tw + 6;
+        if (end + dc.getTextWidthInPixels(m[1], $.fontLabel) < d * 0.93) {
+            dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(end, y2 - dc.getFontHeight($.fontLabel) - 6, $.fontLabel, m[1], Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
     // one or two numbers side by side between y0 and y1, a line between them
