@@ -1,0 +1,250 @@
+// The flight pages. Up / Down (or swipe) change page. Each page is a layout and its numbers:
+//  - 5 numbers: two on top, one large in the middle, two at the bottom;
+//  - 3 numbers: one on top, one large, one at the bottom;
+//  - Grid: 2 to 6 numbers in rows of two;
+//  - Thermal: the arrow to the thermal's core.
+// With the climb in the middle: an arrow up or down beside it, and the screen tinted green in lift,
+// red in strong sink. The pages are kept on the watch (Pages.mc) and changed on the watch (hold Up → Pages).
+
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+import Toybox.WatchUi;
+
+const LINE = 0x8E8E93;
+
+class PagesView extends WatchUi.View {
+    var page = 0;
+
+    function initialize() {
+        View.initialize();
+    }
+
+    function next() { page = (page + 1) % $.pages.size(); WatchUi.requestUpdate(); }
+    function prev() { page = (page + $.pages.size() - 1) % $.pages.size(); WatchUi.requestUpdate(); }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+        if (page >= $.pages.size()) { page = 0; }
+        var pg = $.pages[page];
+        var style = pg[0]; var ids = pageInsts(pg);
+        if (style == STYLE_FIVE || style == STYLE_THREE) { drawStack(dc, ids); }
+        else if (style == STYLE_GRID) { drawGrid(dc, ids); }
+        else { drawThermal(dc); }
+        drawTop(dc);
+        drawDots(dc);
+    }
+
+    // the clock, or how the GPS is doing; a red dot while recording
+    function drawTop(dc) {
+        var w = dc.getWidth(); var h = dc.getHeight();
+        var f = $.flight;
+        var t = f.hasFix ? inst(:clock)[0] : "GPS…";
+        if (f.testUntil != 0) { t = "TEST"; }
+        dc.setColor(f.hasFix ? WHITE : ACCENT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, h * 0.075, Graphics.FONT_XTINY, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (f.session != null) {
+            dc.setColor(SINK, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(w / 2 + dc.getTextWidthInPixels(t, Graphics.FONT_XTINY) / 2 + 12, h * 0.075, 5);
+        }
+    }
+
+    function drawDots(dc) {
+        var n = $.pages.size();
+        if (n < 2) { return; }
+        var w = dc.getWidth(); var h = dc.getHeight();
+        var x0 = w / 2 - (n - 1) * 7;
+        for (var i = 0; i < n; i++) {
+            dc.setColor(i == page ? ACCENT : 0x48484A, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x0 + i * 14, h - 14, 4);
+        }
+    }
+
+    // ---- 3 or 5 numbers
+
+    function drawStack(dc, ids) {
+        var d = dc.getWidth().toFloat();
+        var five = ids.size() == 5;
+        var bi = five ? 2 : 1;
+        var mid = ids[bi];
+        var m = inst(mid);
+        var v = $.flight.shownVario();
+        var climb = (mid == :vario || mid == :avg || mid == :thAvg);
+        if (mid == :avg) { v = $.flight.avgVario(); }
+        if (mid == :thAvg) { v = $.flight.thAvg == null ? 0.0 : $.flight.thAvg; }
+        if (climb) { tint(dc, v); }
+
+        var top = d * 0.14; var bottom = d * 0.88;
+        var hh = bottom - top;
+        var y1 = top + hh * 0.30; var y2 = y1 + hh * 0.40;
+        // the rows narrow towards the round edge
+        row(dc, five ? [ids[0], ids[1]] : [ids[0]], top, y1, d * 0.78);
+        divider(dc, y1, d * 0.86);
+        divider(dc, y2, d * 0.86);
+        row(dc, five ? [ids[3], ids[4]] : [ids[2]], y2, bottom, d * 0.74);
+
+        // the large number, with the arrow
+        var arrow = climb && abs(v) >= 0.2;
+        var text = m[0];
+        if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
+        var cy = (y1 + y2) / 2;
+        var room = d * (arrow ? 0.56 : 0.70);
+        var font = fitFont(dc, text, room, (y2 - y1) * 1.05);
+        var tw = dc.getTextWidthInPixels(text, font);
+        var ah = (y2 - y1) * 0.55;
+        var aw = arrow ? ah * 0.8 : 0;
+        var gap = arrow ? d * 0.03 : 0;
+        var x0 = d / 2 - (tw + aw + gap) / 2;
+        if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(d * 0.86, y2 - dc.getFontHeight(Graphics.FONT_XTINY) - 2, Graphics.FONT_XTINY, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
+    }
+
+    // one or two numbers side by side between y0 and y1, a line between them
+    function row(dc, ids, y0, y1, width) {
+        var d = dc.getWidth();
+        var cw = width / ids.size();
+        var x0 = d / 2 - width / 2;
+        for (var i = 0; i < ids.size(); i++) {
+            var cx = x0 + cw * (i + 0.5);
+            cell(dc, ids[i], cx, y0, y1, cw - 10);
+            if (i > 0) {
+                dc.setColor(LINE, Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(2);
+                var lx = x0 + cw * i;
+                dc.drawLine(lx, y0 + (y1 - y0) * 0.15, lx, y1 - (y1 - y0) * 0.15);
+            }
+        }
+    }
+
+    // a number in its colour, its name / unit small under it
+    function cell(dc, id, cx, y0, y1, w) {
+        var m = inst(id);
+        var subH = dc.getFontHeight(Graphics.FONT_XTINY);
+        var font = fitFont(dc, m[0], w, (y1 - y0) - subH * 0.6);
+        var cy = (y0 + y1) / 2 - subH * 0.35;
+        dc.setColor(m[2], Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var sub = fitText(dc, m[1], w);
+        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, y1 - subH * 0.55, sub, m[1], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    function divider(dc, y, w) {
+        var d = dc.getWidth();
+        dc.setColor(LINE, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(d / 2 - w / 2, y, d / 2 + w / 2, y);
+    }
+
+    // ---- grid
+
+    function drawGrid(dc, ids) {
+        var d = dc.getWidth().toFloat();
+        var rows = (ids.size() + 1) / 2;
+        var top = d * 0.14; var bottom = d * 0.90;
+        var rh = (bottom - top) / rows;
+        for (var r = 0; r < rows; r++) {
+            var y0 = top + rh * r;
+            // the screen is round: rows near the edge are narrower
+            var mid = (y0 + rh / 2) - d / 2;
+            var chord = 2 * Math.sqrt(d * d / 4 - mid * mid) * 0.86;
+            var part = ids.slice(r * 2, r * 2 + 2 > ids.size() ? ids.size() : r * 2 + 2);
+            row(dc, part, y0, y0 + rh, chord);
+            if (r > 0) { divider(dc, y0, chord); }
+        }
+    }
+
+    // ---- thermal: the arrow to the core
+
+    function drawThermal(dc) {
+        var d = dc.getWidth().toFloat();
+        var f = $.flight;
+        var c = f.core();
+        var cx = d / 2; var cy = d * 0.45;
+        if (c == null) {
+            dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy, Graphics.FONT_SMALL, f.phase == FLYING ? "Circle to find\nthe core" : "Thermal assistant",
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else {
+            // the arrow points to the core, relative to where you're going (straight up = ahead)
+            var a = Math.toRadians(c[1]);
+            var len = d * 0.22;
+            var pts = [[0, -len], [len * 0.55, len * 0.25], [len * 0.18, len * 0.12], [len * 0.18, len * 0.7],
+                [-len * 0.18, len * 0.7], [-len * 0.18, len * 0.12], [-len * 0.55, len * 0.25]];
+            var out = [];
+            for (var i = 0; i < pts.size(); i++) {
+                var x = pts[i][0]; var y = pts[i][1];
+                out.add([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]);
+            }
+            dc.setColor(0xFF5EC8, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(out);
+            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, d * 0.17 + 14, Graphics.FONT_SMALL, "core " + fmtAlt(c[0]) + " " + altUnit().toLower(),
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        // the thermal's average and gain under it
+        var y0 = d * 0.70; var y1 = d * 0.88;
+        divider(dc, y0, d * 0.80);
+        row(dc, [:thAvg, :thGain], y0, y1, d * 0.72);
+    }
+
+    // ---- drawing helpers
+
+    // green (lift) or red (strong sink) from the top, fading to black
+    function tint(dc, v) {
+        var s = 0.0;
+        if (v >= 0.2) { s = 0.18 + 0.09 * v; if (s > 0.55) { s = 0.55; } }
+        else if (v <= -1.5) { s = 0.12 + 0.06 * -v; if (s > 0.45) { s = 0.45; } }
+        if (s <= 0) { return; }
+        var c = v > 0 ? LIFT : SINK;
+        var h = dc.getHeight(); var w = dc.getWidth();
+        var bands = 24; var end = h * 0.72;
+        for (var i = 0; i < bands; i++) {
+            var a = s * (1.0 - i.toFloat() / bands);
+            dc.setColor(scale(c, a), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(0, end * i / bands, w, end / bands + 1);
+        }
+    }
+
+    function drawArrow(dc, x, y, w, h, up, color) {
+        var p = [[w / 2, 0], [w, h * 0.45], [w * 0.66, h * 0.45], [w * 0.66, h], [w * 0.34, h], [w * 0.34, h * 0.45], [0, h * 0.45]];
+        var out = [];
+        for (var i = 0; i < p.size(); i++) { out.add([x + p[i][0], y + (up ? p[i][1] : h - p[i][1])]); }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(out);
+    }
+}
+
+// the colour at a fraction of its brightness
+function scale(c, a) {
+    var r = (((c >> 16) & 0xFF) * a).toNumber();
+    var g = (((c >> 8) & 0xFF) * a).toNumber();
+    var b = ((c & 0xFF) * a).toNumber();
+    return (r << 16) | (g << 8) | b;
+}
+
+// the largest font the text fits in: number fonts for numbers, text fonts otherwise
+function fitFont(dc, text, w, h) {
+    var numeric = true;
+    var chars = text.toCharArray();
+    for (var i = 0; i < chars.size(); i++) {
+        if ("0123456789.:-".find(chars[i].toString()) == null) { numeric = false; break; }
+    }
+    var fonts = numeric
+        ? [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
+           Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY]
+        : [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+    for (var i = 0; i < fonts.size(); i++) {
+        if (dc.getTextWidthInPixels(text, fonts[i]) <= w && dc.getFontHeight(fonts[i]) * 0.8 <= h) { return fonts[i]; }
+    }
+    return fonts[fonts.size() - 1];
+}
+
+function fitText(dc, text, w) {
+    return Graphics.FONT_XTINY;
+}

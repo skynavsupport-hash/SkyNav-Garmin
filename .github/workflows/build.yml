@@ -1,0 +1,53 @@
+# Builds SkyNav for the Forerunner 265 / 265S on every push, and puts the app (SkyNav-fr265.prg,
+# SkyNav-fr265s.prg) on the release "garmin-latest" to copy onto the watch.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # the developer key signs the app. GARMIN_DEV_KEY (a repository secret, base64 of the .der key made by
+      # the Connect IQ tools) is needed only to publish in the Connect IQ store; without it a new key is made
+      # for each build, which is fine for copying the app onto your own watch.
+      - name: Developer key
+        env:
+          KEY: ${{ secrets.GARMIN_DEV_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > developer_key.der
+          else
+            openssl genrsa -out k.pem 4096 2>/dev/null
+            openssl pkcs8 -topk8 -inform PEM -outform DER -in k.pem -out developer_key.der -nocrypt
+            rm k.pem
+          fi
+
+      # the Connect IQ SDK and device files, in a ready-made image (github.com/matco/connectiq-tester)
+      - name: Build
+        run: |
+          mkdir -p bin
+          docker run --rm -v "$PWD":/app -w /app --entrypoint bash ghcr.io/matco/connectiq-tester:latest -c '
+            set -e
+            MC=$(command -v monkeyc || find / -name monkeyc -type f -perm -u+x 2>/dev/null | head -1)
+            echo "monkeyc: $MC"
+            for d in fr265 fr265s; do
+              "$MC" -f monkey.jungle -d $d -o bin/SkyNav-$d.prg -y developer_key.der -l 0 -w
+            done'
+          ls -la bin
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N="SkyNav for Garmin $(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M') ($(git rev-parse --short HEAD))"
+          gh release view garmin-latest >/dev/null 2>&1 || gh release create garmin-latest --title "$N" --notes "The latest build. Copy SkyNav-fr265.prg (or -fr265s) to GARMIN/APPS on the watch." --latest
+          gh release edit garmin-latest --title "$N"
+          gh release upload garmin-latest bin/SkyNav-fr265.prg bin/SkyNav-fr265s.prg --clobber
