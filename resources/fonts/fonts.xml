@@ -1,6 +1,9 @@
-<!-- Rubik Bold (SIL Open Font License, see FONT-LICENSE-Rubik.txt), digits only: wide, round numbers -->
+<!-- Rubik (SIL Open Font License, see FONT-LICENSE-Rubik.txt): wide, round numbers (bold, digits only) and small
+     labels (capitals) -->
 <fonts>
     <font id="Big" filename="rubik_big.fnt" antialias="true"/>
     <font id="Mid" filename="rubik_mid.fnt" antialias="true"/>
     <font id="Small" filename="rubik_small.fnt" antialias="true"/>
+    <font id="Ring" filename="rubik_ring.fnt" antialias="true"/>
+    <font id="Label" filename="rubik_label.fnt" antialias="true"/>
 </fonts>

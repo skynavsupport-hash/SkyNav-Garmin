@@ -18,6 +18,8 @@ const LINE = 0x8E8E93;
 var fontBig = null;
 var fontMid = null;
 var fontSmall = null;
+var fontRing = null;
+var fontLabel = null;       // small capitals for the names / units under the numbers
 
 class PagesView extends WatchUi.View {
     var page = 0;
@@ -29,6 +31,8 @@ class PagesView extends WatchUi.View {
         $.fontBig = WatchUi.loadResource(Rez.Fonts.Big);
         $.fontMid = WatchUi.loadResource(Rez.Fonts.Mid);
         $.fontSmall = WatchUi.loadResource(Rez.Fonts.Small);
+        $.fontRing = WatchUi.loadResource(Rez.Fonts.Ring);
+        $.fontLabel = WatchUi.loadResource(Rez.Fonts.Label);
     }
 
     // a button press: the pilot's choice, so no going back by itself
@@ -123,7 +127,8 @@ class PagesView extends WatchUi.View {
         if (arrow && (text.substring(0, 1).equals("-"))) { text = text.substring(1, text.length()); }
         var cy = (y1 + y2) / 2;
         var room = d * (arrow ? 0.62 : 0.78);
-        var font = fitFont(dc, text, room, (y2 - y1) * 0.95);
+        // the size from the widest the number gets (a climb "-8.8"), so it doesn't jump as the value changes
+        var font = fitFont(dc, climb ? "-8.8" : text, room, (y2 - y1) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y2 - y1) * 0.55;
         var aw = arrow ? ah * 0.8 : 0;
@@ -134,7 +139,7 @@ class PagesView extends WatchUi.View {
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(d * 0.86, y2 - dc.getFontHeight(Graphics.FONT_XTINY) - 2, Graphics.FONT_XTINY, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(d * 0.86, y2 - dc.getFontHeight($.fontLabel) - 4, $.fontLabel, m[1], Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // one or two numbers side by side between y0 and y1, a line between them
@@ -160,14 +165,13 @@ class PagesView extends WatchUi.View {
     function cell(dc, id, cx, y0, y1, w, short) {
         var m = inst(id);
         if (short) { m[1] = shortName(id); }
-        var subH = dc.getFontHeight(Graphics.FONT_XTINY);
+        var subH = dc.getFontHeight($.fontLabel);
         var font = fitFont(dc, m[0], w, (y1 - y0) - subH * 0.6);
         var cy = (y0 + y1) / 2 - subH * 0.35;
         dc.setColor(m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        var sub = fitText(dc, m[1], w);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, y1 - subH * 0.55, sub, m[1], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, y1 - subH * 0.7, $.fontLabel, m[1], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     function divider(dc, y, w) {
@@ -189,20 +193,19 @@ class PagesView extends WatchUi.View {
         var arrow = climb && (v >= 0.1 || v <= -0.2);
         var text = m[0];
         if (arrow && text.substring(0, 1).equals("-")) { text = text.substring(1, text.length()); }
-        var y0 = d * 0.13; var y1 = d * 0.50;
+        var y0 = d * 0.11; var y1 = d * 0.47;
         var cy = (y0 + y1) / 2;
-        var font = fitFont(dc, text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
+        var font = fitFont(dc, climb ? "-8.8" : text, d * (arrow ? 0.60 : 0.74), (y1 - y0) * 0.95);
         var tw = dc.getTextWidthInPixels(text, font);
         var ah = (y1 - y0) * 0.5; var aw = arrow ? ah * 0.8 : 0; var gap = arrow ? d * 0.03 : 0;
         var x0 = d / 2 - (tw + aw + gap) / 2;
         if (arrow) { drawArrow(dc, x0, cy - ah / 2, aw, ah, v > 0, v > 0 ? LIFT : SINK); }
         dc.setColor(climb ? climbColor(v) : m[2], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x0 + aw + gap, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(d * 0.80, y1 + 2, Graphics.FONT_XTINY, shortName(mid), Graphics.TEXT_JUSTIFY_RIGHT);   // names, no units
-        // the rings: left, bottom, right; the ring in the number's own colour (white numbers: soft grey / sky blue)
-        var r = d * 0.125;
-        var spots = [[d * 0.27, d * 0.665], [d * 0.50, d * 0.79], [d * 0.73, d * 0.665]];
+        // the rings: left, bottom, right (apart, inside the round screen); the ring in the number's own colour
+        // (white numbers: soft grey / sky blue / yellow). No name under the large number: less on the screen.
+        var r = d * 0.14;
+        var spots = [[d * 0.25, d * 0.63], [d * 0.50, d * 0.80], [d * 0.75, d * 0.63]];
         var rims = [0xD8D8DC, 0x64B5FF, ACCENT];
         for (var i = 0; i < 3; i++) { ring(dc, ids[i + 1], spots[i][0], spots[i][1], r, rims[i]); }
     }
@@ -214,11 +217,11 @@ class PagesView extends WatchUi.View {
         dc.setColor(m[2] == WHITE ? rim : m[2], Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(5);
         dc.drawCircle(cx, cy, r);
-        var font = fitFont(dc, m[0], r * 1.55, r * 0.75);
+        var font = fitFont(dc, m[0], r * 1.6, r * 0.7);
         dc.setColor(m[2] == ACCENT ? WHITE : m[2], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - r * 0.12, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, cy - r * 0.10, font, m[0], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + r * 0.52, Graphics.FONT_XTINY, shortName(id), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, cy + r * 0.50, $.fontLabel, shortName(id), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ---- grid
@@ -327,15 +330,12 @@ function fitFont(dc, text, w, h) {
     }
     // numbers in Rubik (its line height is just the digits), then the watch's own fonts (with space above and below)
     var fonts = numeric
-        ? [$.fontBig, $.fontMid, $.fontSmall, Graphics.FONT_NUMBER_MILD, Graphics.FONT_SMALL, Graphics.FONT_TINY]
+        ? [$.fontBig, $.fontMid, $.fontSmall, $.fontRing, Graphics.FONT_SMALL, Graphics.FONT_TINY]
         : [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
     for (var i = 0; i < fonts.size(); i++) {
-        var tall = dc.getFontHeight(fonts[i]) * ((numeric && i < 3) ? 1.0 : 0.8);
+        var tall = dc.getFontHeight(fonts[i]) * ((numeric && i < 4) ? 1.0 : 0.8);
         if (dc.getTextWidthInPixels(text, fonts[i]) <= w && tall <= h) { return fonts[i]; }
     }
     return fonts[fonts.size() - 1];
 }
 
-function fitText(dc, text, w) {
-    return Graphics.FONT_XTINY;
-}
