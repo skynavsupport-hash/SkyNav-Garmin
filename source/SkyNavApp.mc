@@ -11,7 +11,7 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-const APP_VERSION = "0.5.1";
+const APP_VERSION = "0.5.2";
 
 // shared by the pages, the menus and the sensors
 var flight = null;

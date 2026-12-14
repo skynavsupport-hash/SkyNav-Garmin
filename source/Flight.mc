@@ -402,8 +402,11 @@ class Flight {
     }
 
     // the air's own climb: the climb plus what the glider sinks at its airspeed (a usual paraglider: 1.1 m/s at
-    // 37 km/h, more when faster or slower). Airspeed: ground speed less the wind, once the wind is known.
+    // 37 km/h, more when faster or slower). Airspeed: ground speed less the wind, once the wind is known, and
+    // kept to what a paraglider flies (25-60 km/h: a strong headwind can make the ground speed near nothing).
+    // Only in flight (null on the ground: no glider sinking there).
     function netto() {
+        if (phase != FLYING) { return null; }
         var air = speed;
         if (windSpd != null && windFrom != null && hasFix) {
             var tr = Math.toRadians(track); var wt = Math.toRadians(windFrom + 180.0);
@@ -411,7 +414,7 @@ class Flight {
             var ay = speed * Math.cos(tr) - windSpd * Math.cos(wt);
             air = Math.sqrt(ax * ax + ay * ay);
         }
-        var k = air * 3.6 - 30.0;
+        var k = clamp(air * 3.6, 25.0, 60.0) - 30.0;
         return shownVario() + 1.0 + 0.002 * k * k;
     }
 

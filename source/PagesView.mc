@@ -306,7 +306,7 @@ function climbValue(id) {
     var f = $.flight;
     if (id == :avg) { return f.avgVario(); }
     if (id == :thAvg) { return f.thAvg == null ? 0.0 : f.thAvg; }
-    if (id == :netto) { return f.netto(); }
+    if (id == :netto) { var n = f.netto(); return n == null ? 0.0 : n; }
     return f.shownVario();
 }
 

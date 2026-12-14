@@ -156,6 +156,7 @@ function inst(id) {
         }
         case :netto: {
             var n = f.netto();
+            if (n == null) { return ["--", "NETTO " + varioUnit(), DIM]; }
             return [fmtVario(n), "NETTO " + varioUnit(), climbColor(n)];
         }
         case :trackLen:
